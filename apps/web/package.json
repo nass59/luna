@@ -11,6 +11,8 @@
     "@aws-sdk/client-s3": "^3.1179.0",
     "@aws-sdk/s3-request-presigner": "^3.1179.0",
     "@luna/db": "workspace:*",
+    "@luna/images": "workspace:*",
+    "@trigger.dev/sdk": "4.8.10",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

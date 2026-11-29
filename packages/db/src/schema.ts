@@ -26,6 +26,22 @@ export type SiteId = Brand<string, 'SiteId'>;
 export type PhotoId = Brand<string, 'PhotoId'>;
 export type SeriesId = Brand<string, 'SeriesId'>;
 
+// The EXIF panel's fields, written by the image pipeline (@luna/images exif.ts).
+// Typed here, not in @luna/images, because the DB owns the stored shape and
+// @luna/images already depends on @luna/db (the reverse import would be a cycle).
+// Every field is optional: phones, scanners and edited exports drop different tags.
+// `| undefined` because exactOptionalPropertyTypes otherwise forbids `make: undefined`;
+// JSON.stringify drops those keys, so they're never stored.
+export type ExifSummary = {
+  make?: string | undefined;
+  model?: string | undefined;
+  lens?: string | undefined;
+  focalLength?: number | undefined; // mm
+  fNumber?: number | undefined; // f/2.8 -> 2.8
+  exposureTime?: number | undefined; // seconds: 1/250 s -> 0.004
+  iso?: number | undefined;
+};
+
 // Postgres enums: the DB rejects any value outside the list, and Drizzle infers
 // the matching TS union ('light' | 'dark' | 'auto'). Adding a value later is a
 // cheap migration; removing one is not, so they only grow.
@@ -93,8 +109,8 @@ export const photos = pgTable(
     blurhash: text(),
     status: photoStatusEnum().notNull().default('uploading'),
     takenAt: timestamp({ withTimezone: true }),
-    // ponytail: shape typed once the EXIF parser exists (step 2)
-    exif: jsonb().$type<Record<string, unknown>>(),
+    // $type only changes the TS type; the column stays jsonb, so no migration.
+    exif: jsonb().$type<ExifSummary>(),
     // GPS lives only here (for the map); it is stripped from every public file.
     lat: doublePrecision(),
     lng: doublePrecision(),
