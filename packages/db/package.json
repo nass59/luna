@@ -3,19 +3,24 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./schema": "./src/schema.ts"
+    "./schema": "./src/schema.ts",
+    "./repositories": "./src/repositories.ts"
   },
   "scripts": {
     "generate": "bun --env-file=.env.local drizzle-kit generate",
     "migrate": "bun --env-file=.env.local drizzle-kit migrate",
-    "check": "bun --env-file=.env.local drizzle-kit check"
+    "check": "bun --env-file=.env.local drizzle-kit check",
+    "seed": "bun --env-file=.env.local src/seed.ts",
+    "reset-photos": "bun --env-file=.env.local --env-file=../../apps/web/.env.local src/reset-photos.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1179.0",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11"

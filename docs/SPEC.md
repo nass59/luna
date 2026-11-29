@@ -208,7 +208,7 @@ The image pipeline comes first because it is the riskiest part. Once a photo goe
 
 **Step 2 · Image pipeline (1–2 weekends)**
 
-- [ ] Presigned upload to the private bucket from a bare, local-only admin page
+- [x] Presigned upload to the private bucket from a bare, local-only admin page
 - [ ] Trigger.dev + Sharp task: EXIF/GPS, 480–2400 px AVIF and WebP, blurhash, status updates
 - [ ] Pipeline tests against the fixture photos
 - [ ] Throwaway `/photo/[id]` page with `srcset`, `sizes` and blurhash fade; LCP measured on a phone
