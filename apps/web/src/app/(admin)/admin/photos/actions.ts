@@ -11,6 +11,10 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sd
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createPhoto, getPhoto, setPhotoStatus } from '@luna/db/repositories';
 import type { PhotoId } from '@luna/db/schema';
+import { PIPELINE_VERSION } from '@luna/images';
+// Type-only: the web app gets the payload type checked without bundling sharp.
+import type { processPhoto } from '@luna/images/tasks';
+import { tasks } from '@trigger.dev/sdk';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin';
 import { getR2 } from '@/lib/r2';
@@ -108,8 +112,27 @@ export async function confirmUpload(rawId: string) {
     return { status: 'failed' as const };
   }
 
-  // ponytail: next checklist item triggers the Trigger.dev `photo.uploaded` job here.
+  // 'processing' before the trigger, not after: the job may finish and set 'ready'
+  // before this line returns, and a later write would overwrite it.
   await setPhotoStatus(siteId, id, 'processing');
+
+  try {
+    // An HTTP call to Trigger.dev that only enqueues the run (~100 ms); the work
+    // happens there. TRIGGER_SECRET_KEY is read from the env by the SDK.
+    // The idempotency key makes a duplicate trigger (retry, replay) return the
+    // existing run instead of processing the photo twice; the pipeline version in
+    // it lets a new pipeline re-process the same photo.
+    await tasks.trigger<typeof processPhoto>(
+      'photo.uploaded',
+      { siteId, photoId: id },
+      { idempotencyKey: `${id}:v${PIPELINE_VERSION}` },
+    );
+  } catch (error) {
+    // Trigger.dev unreachable: no job will ever pick this photo up, so don't leave
+    // it looking like work in progress.
+    await setPhotoStatus(siteId, id, 'failed');
+    throw error;
+  }
 
   return { status: 'processing' as const };
 }

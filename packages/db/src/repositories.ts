@@ -5,7 +5,7 @@ import 'server-only';
 // Drizzle SQL operators: eq(a, b) -> a = b, and(x, y) -> x AND y.
 import { and, eq } from 'drizzle-orm';
 import { getDb } from './client';
-import { photos, sites, type PhotoId, type SiteId } from './schema';
+import { photos, photoVariants, sites, type PhotoId, type SiteId } from './schema';
 
 // slug is UNIQUE, so Postgres has a B-tree index on it: O(log n) lookup, no table scan.
 // Phase A: always 'luna'. Phase B: the slug comes from the request's domain.
@@ -63,4 +63,36 @@ export async function setPhotoStatus(
     .update(photos)
     .set({ status })
     .where(and(eq(photos.siteId, siteId), eq(photos.id, id)));
+}
+
+// What the image pipeline learned about a photo (dimensions after EXIF rotation).
+type ProcessedPhoto = Pick<
+  typeof photos.$inferInsert,
+  'width' | 'height' | 'blurhash' | 'takenAt' | 'exif' | 'lat' | 'lng'
+>;
+type Variant = Pick<typeof photoVariants.$inferInsert, 'format' | 'width' | 'key' | 'bytes'>;
+
+// Called once per pipeline run. One transaction, so a visitor never sees a 'ready'
+// photo with missing variants, or variants of a photo still marked 'processing'.
+// Delete-then-insert rather than upsert: a re-run (retry, new pipeline version) may
+// produce fewer widths, and an upsert would leave the stale rows behind.
+// ponytail: the old R2 objects of a re-run aren't deleted; purge them with the
+// delete/replace flow (Step 3), which needs the same "list keys, delete" code.
+export async function savePhotoDerivatives(
+  siteId: SiteId,
+  id: PhotoId,
+  processed: ProcessedPhoto,
+  variants: Variant[],
+) {
+  await getDb().transaction(async (tx) => {
+    await tx
+      .delete(photoVariants)
+      .where(and(eq(photoVariants.siteId, siteId), eq(photoVariants.photoId, id)));
+    // One multi-row INSERT for all 8 rows: one round trip instead of 8.
+    await tx.insert(photoVariants).values(variants.map((v) => ({ ...v, siteId, photoId: id })));
+    await tx
+      .update(photos)
+      .set({ ...processed, status: 'ready' })
+      .where(and(eq(photos.siteId, siteId), eq(photos.id, id)));
+  });
 }
