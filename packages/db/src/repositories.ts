@@ -4,14 +4,14 @@
 import 'server-only';
 // Drizzle SQL operators: eq(a, b) -> a = b, and(x, y) -> x AND y.
 import { and, eq } from 'drizzle-orm';
-import { db } from './client';
+import { getDb } from './client';
 import { photos, sites, type PhotoId, type SiteId } from './schema';
 
 // slug is UNIQUE, so Postgres has a B-tree index on it: O(log n) lookup, no table scan.
 // Phase A: always 'luna'. Phase B: the slug comes from the request's domain.
 export async function getSiteIdBySlug(slug: string): Promise<SiteId | undefined> {
   // Select only id: no need to load the settings jsonb.
-  const [row] = await db.select({ id: sites.id }).from(sites).where(eq(sites.slug, slug));
+  const [row] = await getDb().select({ id: sites.id }).from(sites).where(eq(sites.slug, slug));
 
   // noUncheckedIndexedAccess types `row` as possibly undefined (no site found).
   return row?.id;
@@ -32,7 +32,7 @@ export async function createPhoto(siteId: SiteId) {
   // status defaults to 'uploading': the row exists before the file does, so an
   // abandoned upload is visible in the DB instead of being an orphan file in R2.
   // ponytail: no cleanup of rows stuck in 'uploading' yet; add with the processing job.
-  await db.insert(photos).values({ id, siteId, originalKey });
+  await getDb().insert(photos).values({ id, siteId, originalKey });
 
   return { id, originalKey };
 }
@@ -41,7 +41,7 @@ export async function createPhoto(siteId: SiteId) {
 // tenant returns nothing instead of their photo. Cheap: the primary key index finds
 // the row by id, siteId is just checked on it.
 export async function getPhoto(siteId: SiteId, id: PhotoId) {
-  const [row] = await db
+  const [row] = await getDb()
     .select()
     .from(photos)
     .where(and(eq(photos.siteId, siteId), eq(photos.id, id)));
@@ -59,7 +59,7 @@ export async function setPhotoStatus(
   // Add a value to photoStatusEnum and this type follows.
   status: (typeof photos.$inferSelect)['status'],
 ) {
-  await db
+  await getDb()
     .update(photos)
     .set({ status })
     .where(and(eq(photos.siteId, siteId), eq(photos.id, id)));

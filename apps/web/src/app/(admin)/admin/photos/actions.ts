@@ -13,7 +13,7 @@ import { createPhoto, getPhoto, setPhotoStatus } from '@luna/db/repositories';
 import type { PhotoId } from '@luna/db/schema';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin';
-import { env, r2 } from '@/lib/r2';
+import { getR2 } from '@/lib/r2';
 
 // SPEC security: uploads limited to 200 MB. Also caps the Trigger.dev job's memory.
 const MAX_BYTES = 200 * 1024 * 1024;
@@ -33,6 +33,7 @@ export async function createUpload(input: { type: string; size: number }) {
   const { siteId } = await requireAdmin();
   const { type, size } = uploadInput.parse(input);
   const { id, originalKey } = await createPhoto(siteId);
+  const r2 = getR2();
 
   // Presigning is pure computation (HMAC-SHA256 with the secret key): no request to R2.
   // The URL carries the signature in its query string, so the browser can PUT to it
@@ -40,9 +41,9 @@ export async function createUpload(input: { type: string; size: number }) {
   // Content-Type and Content-Length are signed: the PUT must send exactly these,
   // or R2 answers 403. So the browser can't swap in a bigger file or another type.
   const url = await getSignedUrl(
-    r2,
+    r2.client,
     new PutObjectCommand({
-      Bucket: env.R2_BUCKET_ORIGINALS,
+      Bucket: r2.originals,
       Key: originalKey,
       ContentType: type,
       ContentLength: size,
@@ -79,9 +80,10 @@ export async function confirmUpload(rawId: string) {
   // Check the real first bytes. Range: 3 bytes, not the whole file (up to 200 MB):
   // O(1) transfer whatever the size. If the PUT never happened, GetObject throws
   // NoSuchKey and the action fails; the row stays 'uploading'.
-  const head = await r2.send(
+  const r2 = getR2();
+  const head = await r2.client.send(
     new GetObjectCommand({
-      Bucket: env.R2_BUCKET_ORIGINALS,
+      Bucket: r2.originals,
       Key: photo.originalKey,
       Range: 'bytes=0-2',
     }),
@@ -93,9 +95,9 @@ export async function confirmUpload(rawId: string) {
   if (!JPEG_MAGIC.every((b, i) => bytes[i] === b)) {
     // Not a JPEG: don't keep untrusted bytes in the originals bucket. The row stays as
     // 'failed' so the admin sees what happened.
-    await r2.send(
+    await r2.client.send(
       new DeleteObjectCommand({
-        Bucket: env.R2_BUCKET_ORIGINALS,
+        Bucket: r2.originals,
         Key: photo.originalKey,
       }),
     );
