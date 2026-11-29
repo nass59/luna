@@ -13,6 +13,7 @@
     "@luna/db": "workspace:*",
     "@luna/images": "workspace:*",
     "@trigger.dev/sdk": "4.8.10",
+    "blurhash": "2.0.5",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

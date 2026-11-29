@@ -96,3 +96,35 @@ export async function savePhotoDerivatives(
       .where(and(eq(photos.siteId, siteId), eq(photos.id, id)));
   });
 }
+
+// The public photo page's read. Only 'ready' photos: an uploading, processing or
+// failed one doesn't exist for visitors.
+// Selects only what the page shows: originalKey, GPS and EXIF never enter the
+// public render (or the cache entry built from it) by accident.
+export async function getReadyPhoto(siteId: SiteId, id: PhotoId) {
+  const [photo] = await getDb()
+    .select({
+      width: photos.width,
+      height: photos.height,
+      blurhash: photos.blurhash,
+      title: photos.title,
+      alt: photos.alt,
+    })
+    .from(photos)
+    .where(and(eq(photos.siteId, siteId), eq(photos.id, id), eq(photos.status, 'ready')));
+
+  if (!photo) {
+    return undefined;
+  }
+
+  // Second round trip rather than a JOIN: a JOIN would repeat the photo columns on
+  // all 8 variant rows. ponytail: fold into one query (json_agg or Drizzle relations)
+  // when galleries load many photos at once.
+  const variants = await getDb()
+    .select({ format: photoVariants.format, width: photoVariants.width, key: photoVariants.key })
+    .from(photoVariants)
+    .where(and(eq(photoVariants.siteId, siteId), eq(photoVariants.photoId, id)))
+    .orderBy(photoVariants.width);
+
+  return { ...photo, variants };
+}
