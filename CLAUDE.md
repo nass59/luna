@@ -20,13 +20,17 @@ A Squarespace-like photography portfolio (landscape + street). Phase A = my own 
 ## Layout
 
 ```
-apps/web            Next.js app — (site) and (admin) route groups
-packages/db         Drizzle schema, migrations, repositories
-packages/images     Trigger.dev tasks + Sharp pipeline
-packages/ui         shared components
-docs/SPEC.md        technical spec (source of truth)
-docs/learning/      one note per algorithm studied
+apps/web/src/app          routes only — (site) and (admin) groups compose modules
+apps/web/src/modules/<d>  one module per domain: ui/ actions/ queries/ server/ client/ utils/
+apps/web/src/components   domain-free components (created when first needed)
+packages/db               Drizzle schema, migrations, repositories/<domain>.ts
+packages/images           Trigger.dev tasks + Sharp pipeline
+docs/SPEC.md              technical spec (source of truth)
+docs/adr/                 architecture decisions (0001: domain modules)
+docs/learning/            one note per algorithm studied
 ```
+
+Module rules (ADR 0001): no barrel files; imports flow `app → modules → components → packages`, no cycles between modules; `utils/` is pure (no React, I/O or Next).
 
 ## Commands
 

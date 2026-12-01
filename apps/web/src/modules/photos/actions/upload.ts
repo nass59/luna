@@ -9,15 +9,15 @@
 
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { createPhoto, getPhoto, setPhotoStatus } from '@luna/db/repositories';
+import { createPhoto, getPhoto, setPhotoStatus } from '@luna/db/repositories/photos';
 import type { PhotoId } from '@luna/db/schema';
 import { PIPELINE_VERSION } from '@luna/images';
 // Type-only: the web app gets the payload type checked without bundling sharp.
 import type { processPhoto } from '@luna/images/tasks';
 import { tasks } from '@trigger.dev/sdk';
 import { z } from 'zod';
-import { requireAdmin } from '@/lib/admin';
-import { getR2 } from '@/lib/r2';
+import { requireAdmin } from '@/modules/auth/server/require-admin';
+import { getR2 } from '@/modules/photos/server/r2';
 
 // SPEC security: uploads limited to 200 MB. Also caps the Trigger.dev job's memory.
 const MAX_BYTES = 200 * 1024 * 1024;

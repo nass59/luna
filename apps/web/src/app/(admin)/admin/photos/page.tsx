@@ -4,7 +4,7 @@
 // ships JavaScript to the browser.
 // No requireAdmin() here: the (admin) layout gates the page, and the page shows no
 // private data; createUpload/confirmUpload check the session on every call.
-import { Uploader } from './uploader';
+import { Uploader } from '@/modules/photos/ui/uploader';
 
 export default function AdminPhotos() {
   return (

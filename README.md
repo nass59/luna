@@ -6,18 +6,19 @@ This README is the runbook: every command and step needed to use what exists so 
 
 ## Where things live
 
-| What                                           | Where                                                                                       |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Next.js app (`(site)` + `(admin)`)             | `apps/web`                                                                                  |
-| Drizzle schema, migrations, repositories       | `packages/db`                                                                               |
-| Sharp pipeline + Trigger.dev tasks             | `packages/images`                                                                           |
-| App + jobs secrets (DB, R2, Trigger.dev, auth) | `apps/web/.env.local` (gitignored)                                                          |
-| Migration / seed secrets (pooled + direct URL) | `packages/db/.env.local` (gitignored)                                                       |
-| Variable names (no values)                     | `.env.example`                                                                              |
-| Fixture photos (outside the repo)              | `~/Pictures/luna-fixtures` (`gps.jpg`, `p3.jpg`, `large-q100.jpg`, 30 others)               |
-| Database                                       | Neon project `red-tooth-99163320` (Frankfurt): branch `dev` locally                         |
-| Buckets                                        | R2 `originals-dev` (private), `public-dev` (public r2.dev URL)                              |
-| Jobs dashboard                                 | [cloud.trigger.dev](https://cloud.trigger.dev) → project `proj_triqnveyokawxpoogjve` → Runs |
+| What                                           | Where                                                                                                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js app (`(site)` + `(admin)`)             | `apps/web`                                                                                                                                    |
+| Feature code, one folder per domain            | `apps/web/src/modules/<domain>/` (`ui/`, `actions/`, `queries/`, `server/`, `client/`, `utils/`): [ADR 0001](docs/adr/0001-domain-modules.md) |
+| Drizzle schema, migrations, repositories       | `packages/db`                                                                                                                                 |
+| Sharp pipeline + Trigger.dev tasks             | `packages/images`                                                                                                                             |
+| App + jobs secrets (DB, R2, Trigger.dev, auth) | `apps/web/.env.local` (gitignored)                                                                                                            |
+| Migration / seed secrets (pooled + direct URL) | `packages/db/.env.local` (gitignored)                                                                                                         |
+| Variable names (no values)                     | `.env.example`                                                                                                                                |
+| Fixture photos (outside the repo)              | `~/Pictures/luna-fixtures` (`gps.jpg`, `p3.jpg`, `large-q100.jpg`, 30 others)                                                                 |
+| Database                                       | Neon project `red-tooth-99163320` (Frankfurt): branch `dev` locally                                                                           |
+| Buckets                                        | R2 `originals-dev` (private), `public-dev` (public r2.dev URL)                                                                                |
+| Jobs dashboard                                 | [cloud.trigger.dev](https://cloud.trigger.dev) → project `proj_triqnveyokawxpoogjve` → Runs                                                   |
 
 ## First-time setup (new machine)
 

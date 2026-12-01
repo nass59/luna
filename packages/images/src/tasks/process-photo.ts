@@ -3,7 +3,7 @@
 // Runs on Trigger.dev, not Vercel: a 40 MP decode needs ~1 GB and several seconds,
 // past what a serverless function should spend on a request.
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { getPhoto, savePhotoDerivatives, setPhotoStatus } from '@luna/db/repositories';
+import { getPhoto, savePhotoDerivatives, setPhotoStatus } from '@luna/db/repositories/photos';
 import type { PhotoId, SiteId } from '@luna/db/schema';
 import { AbortTaskRunError, logger, schemaTask } from '@trigger.dev/sdk';
 import { z } from 'zod';

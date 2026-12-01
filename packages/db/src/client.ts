@@ -1,5 +1,5 @@
 // The only place the app opens a database connection. Not listed in package.json
-// `exports`, so the app can't import it: all access goes through repositories.ts.
+// `exports`, so the app can't import it: all access goes through repositories/<domain>.ts.
 // server-only: the build fails if this file ever lands in a browser bundle.
 import 'server-only';
 // pg = the driver (Postgres protocol over TCP). Drizzle builds the SQL and types

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { authClient } from '@/lib/auth-client';
+import { authClient } from '@/modules/auth/client/auth-client';
 
 export function LoginForm() {
   const router = useRouter();

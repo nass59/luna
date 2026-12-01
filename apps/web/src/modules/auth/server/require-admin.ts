@@ -1,7 +1,7 @@
 // The gate every admin page and server action calls first (CLAUDE.md rule).
 // It returns the siteId too, so callers get "who may act" and "on which site" in one call.
 import 'server-only';
-import { getSiteIdBySlug } from '@luna/db/repositories';
+import { getSiteIdBySlug } from '@luna/db/repositories/sites';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getAuth } from './auth';
