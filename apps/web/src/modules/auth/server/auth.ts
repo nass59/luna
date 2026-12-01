@@ -1,12 +1,13 @@
 // Better Auth, server side (SPEC security: admin auth). One user, two ways in:
 // - email + password: only to create the account and as a fallback;
 // - passkey: the everyday sign-in, added from /admin once signed in.
-// ponytail: TOTP second factor (twoFactor plugin) is the next PR.
+// Password sign-in also asks for a TOTP code once two-factor is set up (/admin).
 import 'server-only';
 import { passkey } from '@better-auth/passkey';
 import { authDatabase, hasAnyUser } from '@luna/db/auth';
 import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
+import { twoFactor } from 'better-auth/plugins';
 import { z } from 'zod';
 
 function createAuth() {
@@ -48,6 +49,10 @@ function createAuth() {
         rpID: new URL(env.BETTER_AUTH_URL).hostname,
         rpName: 'Luna',
       }),
+      // TOTP (RFC 6238: 6 digits, 30 s) + 10 one-use backup codes. Only the password
+      // path is affected: passkey sign-in is already two factors (device + unlock).
+      // `issuer` is the name the authenticator app shows next to the code.
+      twoFactor({ issuer: 'Luna' }),
     ],
   });
 }

@@ -5,7 +5,15 @@ import 'server-only';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { sql } from 'drizzle-orm';
 import { getDb } from './client';
-import { accounts, passkeys, rateLimits, sessions, users, verifications } from './schema';
+import {
+  accounts,
+  passkeys,
+  rateLimits,
+  sessions,
+  twoFactors,
+  users,
+  verifications,
+} from './schema';
 
 // A function, like getDb: building the adapter opens the pool, and `next build`
 // must not need DATABASE_URL.
@@ -14,7 +22,7 @@ export const authDatabase = () =>
     provider: 'pg',
     // Better Auth's models are singular (user, session); our tables are plural.
     usePlural: true,
-    schema: { users, sessions, accounts, verifications, passkeys, rateLimits },
+    schema: { users, sessions, accounts, verifications, passkeys, twoFactors, rateLimits },
   });
 
 // Used to close sign-up once the admin exists. `select 1 ... limit 1`, not count(*):

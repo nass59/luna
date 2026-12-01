@@ -51,10 +51,13 @@ Everything under `/admin` needs a session; without one you land on http://localh
 
 1. **First time only:** on `/login`, enter an email and a password (12+ characters) and press **Create the admin account**. This works only while the `users` table is empty; afterwards sign-up answers 403 "Sign-up is closed".
 2. On `/admin`, press **Add a passkey** (Touch ID, iCloud Keychain, 1Password…).
-3. From then on: **Sign in with a passkey**. Email + password still works as a fallback.
+3. On `/admin`, **turn on two-factor**: enter your password, add the key to your authenticator app (1Password, Google Authenticator…) with the link or by typing the key, **save the 10 backup codes**, then enter a code from the app.
+4. From then on: **Sign in with a passkey** (no code asked: a passkey is already two factors). Email + password still works as a fallback, followed by a code from the app or a backup code.
 
 - Passkeys are bound to the domain in `BETTER_AUTH_URL`: the `localhost` passkey won't work in production; add a new one there.
 - Sign-in is rate limited (3 tries per 10 s, then 429): wait 10 seconds.
+- Lost the phone? Sign in with the passkey, or password + a backup code (each works once).
+- 10 wrong codes in a row lock the code step for a while (account lockout), whatever the IP.
 - Locked out locally? Delete your user (cascades to sessions, passkeys, password) on the dev branch: `delete from users;` in the Neon SQL editor, then create the account again.
 
 ## Upload a photo (what happens, step by step)

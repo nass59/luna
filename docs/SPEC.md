@@ -216,7 +216,7 @@ The image pipeline comes first because it is the riskiest part. Once a photo goe
 
 **Step 3 · Make it real (2–3 weekends)**
 
-- [x] Better Auth with passkey; `/admin` locked (TOTP second factor: next PR)
+- [x] Better Auth with passkey; `/admin` locked; TOTP second factor on the password path (passkey sign-in skips it: already two factors)
 - [ ] Series CRUD with drag-to-reorder (algorithm: fractional indexing)
 - [ ] Justified rows (DP), masonry (min-heap), full-screen slideshow
 - [ ] Production deploy on a hidden URL; nightly backup to B2

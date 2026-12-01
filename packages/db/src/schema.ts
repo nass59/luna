@@ -211,6 +211,8 @@ export const users = pgTable('users', {
   email: text().notNull().unique(),
   emailVerified: boolean().notNull().default(false),
   image: text(),
+  // Set by the twoFactor plugin once the first TOTP code is verified, not at enable.
+  twoFactorEnabled: boolean().default(false),
   ...timestamps,
 });
 
@@ -288,6 +290,27 @@ export const passkeys = pgTable(
     aaguid: text(),
   },
   (t) => [index().on(t.userId), index().on(t.credentialID)],
+);
+
+// TOTP second factor for password sign-in (passkey sign-in doesn't need it: a
+// passkey is already two factors, the device plus its unlock). One row per user.
+// `secret` and `backupCodes` are stored encrypted with BETTER_AUTH_SECRET.
+export const twoFactors = pgTable(
+  'two_factors',
+  {
+    id: text().primaryKey(),
+    secret: text().notNull(),
+    backupCodes: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    verified: boolean().default(true),
+    // Account lockout: 10 wrong codes in a row lock second-factor sign-in for a while,
+    // across sessions, so rotating IPs doesn't get around the rate limit.
+    failedVerificationCount: integer().default(0),
+    lockedUntil: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.secret), index().on(t.userId)],
 );
 
 // Sign-in rate limiting (SPEC security). In Postgres rather than in memory: each
