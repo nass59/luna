@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./auth": "./src/auth.ts",
     "./schema": "./src/schema.ts",
     "./repositories": "./src/repositories.ts"
   },
@@ -14,6 +15,7 @@
     "reset-photos": "bun --env-file=.env.local --env-file=../../apps/web/.env.local src/reset-photos.ts"
   },
   "dependencies": {
+    "better-auth": "1.7.29",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
     "server-only": "^0.0.1",
