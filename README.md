@@ -11,7 +11,7 @@ This README is the runbook: every command and step needed to use what exists so 
 | Next.js app (`(site)` + `(admin)`)             | `apps/web`                                                                                  |
 | Drizzle schema, migrations, repositories       | `packages/db`                                                                               |
 | Sharp pipeline + Trigger.dev tasks             | `packages/images`                                                                           |
-| App + jobs secrets (DB, R2, Trigger.dev)       | `apps/web/.env.local` (gitignored)                                                          |
+| App + jobs secrets (DB, R2, Trigger.dev, auth) | `apps/web/.env.local` (gitignored)                                                          |
 | Migration / seed secrets (pooled + direct URL) | `packages/db/.env.local` (gitignored)                                                       |
 | Variable names (no values)                     | `.env.example`                                                                              |
 | Fixture photos (outside the repo)              | `~/Pictures/luna-fixtures` (`gps.jpg`, `p3.jpg`, `large-q100.jpg`, 30 others)               |
@@ -24,10 +24,11 @@ This README is the runbook: every command and step needed to use what exists so 
 1. `bun install`
 2. Create the two env files from `.env.example`:
    - `packages/db/.env.local`: `DATABASE_URL` (pooled) + `DATABASE_URL_UNPOOLED` (direct), Neon `dev` branch
-   - `apps/web/.env.local`: `DATABASE_URL`, the `R2_*` variables, `TRIGGER_SECRET_KEY`
+   - `apps/web/.env.local`: `DATABASE_URL`, the `R2_*` variables, `TRIGGER_SECRET_KEY`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `BETTER_AUTH_URL=http://localhost:3000`
 3. Log the Trigger.dev CLI in (opens the browser, once per machine):
    `bunx --cwd packages/images trigger login`
 4. If the database is new: `bun run --cwd packages/db migrate`, then `bun run --cwd packages/db seed` (creates the `luna` site row)
+5. Create the admin account: see [Sign in](#sign-in)
 
 ## Daily development
 
@@ -43,9 +44,21 @@ Stop either with **Ctrl+C**. A stray worker: `pkill -f "trigger dev"`.
 > Without the worker, uploads still work but photos stay in `processing`: the job
 > waits in the Trigger.dev queue and runs as soon as the worker starts.
 
+## Sign in
+
+Everything under `/admin` needs a session; without one you land on http://localhost:3000/login.
+
+1. **First time only:** on `/login`, enter an email and a password (12+ characters) and press **Create the admin account**. This works only while the `users` table is empty; afterwards sign-up answers 403 "Sign-up is closed".
+2. On `/admin`, press **Add a passkey** (Touch ID, iCloud Keychain, 1Password…).
+3. From then on: **Sign in with a passkey**. Email + password still works as a fallback.
+
+- Passkeys are bound to the domain in `BETTER_AUTH_URL`: the `localhost` passkey won't work in production; add a new one there.
+- Sign-in is rate limited (3 tries per 10 s, then 429): wait 10 seconds.
+- Locked out locally? Delete your user (cascades to sessions, passkeys, password) on the dev branch: `delete from users;` in the Neon SQL editor, then create the account again.
+
 ## Upload a photo (what happens, step by step)
 
-1. Open http://localhost:3000/admin/photos (dev only: it 404s outside `next dev` until auth lands in Step 3).
+1. Sign in, then open http://localhost:3000/admin/photos.
 2. Pick a JPEG (max 200 MB).
 3. `createUpload`: a `photos` row is created (`uploading`) and the browser PUTs the file straight to `originals-dev`.
 4. `confirmUpload`: checks the file really is a JPEG (else deletes it, `failed`), sets `processing`, triggers `photo.uploaded`.
@@ -92,7 +105,9 @@ git switch main && git pull && git branch -D <branch>
 
 | Symptom                                         | Cause / fix                                                                                    |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `/admin/photos` is a 404                        | Only exists under `bun run dev` (dev gate until Better Auth, Step 3)                           |
+| `/admin` sends you to `/login`                  | No session (or it expired): sign in; first time, see [Sign in](#sign-in)                       |
+| `Sign-up is closed`                             | An admin already exists: sign in instead                                                       |
+| Passkey prompt fails / no passkey offered       | `BETTER_AUTH_URL` must match the URL in the address bar (same host and port)                   |
 | `No site "luna"`                                | `bun run --cwd packages/db seed`                                                               |
 | Photo stuck in `processing`                     | Start the worker: `bun run --cwd packages/images dev`                                          |
 | `trigger dev` says "You must login first"       | `bunx --cwd packages/images trigger login`                                                     |

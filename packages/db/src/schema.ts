@@ -5,6 +5,8 @@
 import {
   doublePrecision,
   index,
+  bigint,
+  boolean,
   integer,
   jsonb,
   pgEnum,
@@ -192,3 +194,109 @@ export const seriesPhotos = pgTable(
     index().on(t.seriesId, t.position),
   ],
 );
+
+// --- Auth (Better Auth) -------------------------------------------------------
+// Generated with the Better Auth CLI (`generate`, passkey plugin, usePlural), then
+// restyled: casing comes from drizzle.config.ts and timestamps carry a time zone.
+// The field names must stay as generated: the adapter maps Better Auth's model
+// fields to these TS keys.
+// No site_id here, the one exception to the CLAUDE.md rule: a person is not owned
+// by a site. Phase B adds `members` (user x site x role, SPEC data model), which
+// carries the site_id. ponytail: no members table in Phase A, one site, one user.
+// Text ids (Better Auth generates them), not uuid: nothing of ours references them yet.
+
+export const users = pgTable('users', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: boolean().notNull().default(false),
+  image: text(),
+  ...timestamps,
+});
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text().primaryKey(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    // The value in the (signed) session cookie; looked up on every admin request.
+    token: text().notNull().unique(),
+    ipAddress: text(),
+    userAgent: text(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    ...timestamps,
+  },
+  (t) => [index().on(t.userId)],
+);
+
+// One row per way of signing in. Email + password = providerId 'credential',
+// with the password hash (scrypt) in `password`. The OAuth columns stay empty.
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: text().primaryKey(),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: timestamp({ withTimezone: true }),
+    refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+    scope: text(),
+    password: text(),
+    ...timestamps,
+  },
+  (t) => [index().on(t.userId)],
+);
+
+// Short-lived tokens (email verification, password reset, passkey challenges).
+export const verifications = pgTable(
+  'verifications',
+  {
+    id: text().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (t) => [index().on(t.identifier)],
+);
+
+// One row per registered passkey. Only the public key is stored: the private key
+// never leaves the device (or the password manager that syncs it).
+export const passkeys = pgTable(
+  'passkeys',
+  {
+    id: text().primaryKey(),
+    name: text(),
+    publicKey: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    credentialID: text().notNull(),
+    // Signature counter: a value that goes backwards hints at a cloned authenticator.
+    counter: integer().notNull(),
+    deviceType: text().notNull(),
+    backedUp: boolean().notNull(),
+    transports: text(),
+    createdAt: timestamp({ withTimezone: true }),
+    aaguid: text(),
+  },
+  (t) => [index().on(t.userId), index().on(t.credentialID)],
+);
+
+// Sign-in rate limiting (SPEC security). In Postgres rather than in memory: each
+// Vercel instance has its own memory, so an in-memory counter resets per instance.
+export const rateLimits = pgTable('rate_limits', {
+  id: text().primaryKey(),
+  // "<ip>|<path>"
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  // Epoch milliseconds (Better Auth's format), hence bigint and not a timestamp.
+  lastRequest: bigint({ mode: 'number' }).notNull(),
+});
