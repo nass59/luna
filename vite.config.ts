@@ -9,10 +9,12 @@ export default defineConfig({
     },
     rules: {
       'typescript/no-explicit-any': 'error',
+      // ADR 0001: modules may import each other, never in a cycle.
+      'import/no-cycle': 'error',
     },
     overrides: [
       {
-        files: ['apps/web/**', 'packages/ui/**'],
+        files: ['apps/web/**'],
         plugins: ['react', 'nextjs', 'jsx-a11y'],
       },
     ],

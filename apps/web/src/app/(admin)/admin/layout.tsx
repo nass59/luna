@@ -1,7 +1,7 @@
 // Locks all of /admin. The session check runs before anything renders: no shell,
 // no heading, nothing streams to a visitor who isn't signed in.
 import type { ReactNode } from 'react';
-import { requireAdmin } from '@/lib/admin';
+import { requireAdmin } from '@/modules/auth/server/require-admin';
 
 // Cache Components would otherwise reject an `await` on request data (the cookie)
 // outside <Suspense>. false = this segment is allowed to block. Right for an admin:

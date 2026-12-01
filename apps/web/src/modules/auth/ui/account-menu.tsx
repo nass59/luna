@@ -2,9 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { authClient } from '@/lib/auth-client';
+import { authClient } from '@/modules/auth/client/auth-client';
 
-export function AccountActions() {
+export function AccountMenu() {
   const router = useRouter();
   const [message, setMessage] = useState('');
 

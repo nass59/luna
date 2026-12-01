@@ -5,7 +5,7 @@
   "exports": {
     "./auth": "./src/auth.ts",
     "./schema": "./src/schema.ts",
-    "./repositories": "./src/repositories.ts"
+    "./repositories/*": "./src/repositories/*.ts"
   },
   "scripts": {
     "generate": "bun --env-file=.env.local drizzle-kit generate",

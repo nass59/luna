@@ -200,7 +200,7 @@ The image pipeline comes first because it is the riskiest part. Once a photo goe
 
 **Step 1 · Project skeleton (about one weekend)**
 
-- [x] Bun monorepo: `apps/web` (Next.js), `packages/db`, `packages/images`, `packages/ui`
+- [x] Bun monorepo: `apps/web` (Next.js), `packages/db`, `packages/images` (`packages/ui` removed: ADR 0001)
 - [x] Vite+ (`vp check`, `vp test`), strict TypeScript, Zod-validated env
 - [x] `CLAUDE.md` and `docs/SPEC.md` committed at the repo root
 - [x] GitHub Actions: install, check, test on every PR; Vercel previews connected

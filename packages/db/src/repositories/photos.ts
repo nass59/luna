@@ -1,21 +1,10 @@
-// The app's only way into the database. Every function takes a siteId, so tenant
-// scoping lives here once instead of in every caller (CLAUDE.md rule).
-// Plain functions, no repository class: add new ones as features need them.
+// Photo repository. Every function takes a siteId, so tenant scoping lives here
+// once instead of in every caller (CLAUDE.md rule).
 import 'server-only';
 // Drizzle SQL operators: eq(a, b) -> a = b, and(x, y) -> x AND y.
 import { and, eq } from 'drizzle-orm';
-import { getDb } from './client';
-import { photos, photoVariants, sites, type PhotoId, type SiteId } from './schema';
-
-// slug is UNIQUE, so Postgres has a B-tree index on it: O(log n) lookup, no table scan.
-// Phase A: always 'luna'. Phase B: the slug comes from the request's domain.
-export async function getSiteIdBySlug(slug: string): Promise<SiteId | undefined> {
-  // Select only id: no need to load the settings jsonb.
-  const [row] = await getDb().select({ id: sites.id }).from(sites).where(eq(sites.slug, slug));
-
-  // noUncheckedIndexedAccess types `row` as possibly undefined (no site found).
-  return row?.id;
-}
+import { getDb } from '../client';
+import { photos, photoVariants, type PhotoId, type SiteId } from '../schema';
 
 // The id is generated here, not by Postgres, because originalKey (NOT NULL) contains it.
 // Knowing both up front = one INSERT, and the row is never in a half-valid state.

@@ -4,7 +4,7 @@
 'use client';
 
 import { useState } from 'react';
-import { confirmUpload, createUpload } from './actions';
+import { confirmUpload, createUpload } from '@/modules/photos/actions/upload';
 
 // One line in the list. status is a plain string: it shows 'queued' / 'uploading',
 // the action's result ('processing' / 'failed') or an error message.

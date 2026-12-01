@@ -65,12 +65,6 @@
         "trigger.dev": "4.8.10",
       },
     },
-    "packages/ui": {
-      "name": "@luna/ui",
-      "peerDependencies": {
-        "react": "^19.0.0",
-      },
-    },
   },
   "packages": {
     "@aws-sdk/checksums": ["@aws-sdk/checksums@3.1002.7", "", { "dependencies": { "@aws-sdk/core": "^3.981.2", "@aws-sdk/types": "^3.975.1", "@smithy/core": "^3.41.1", "@smithy/types": "^4.20.0", "tslib": "^2.6.2" } }, "sha512-J2L1/AdkQOyAEt440r+U4vdh3UcyDk+ybwGd0hWLTNCbS+t2TykGcp3/tNK2H8zHjIzsrsF2B/5YiGCt5tl5yA=="],
@@ -314,8 +308,6 @@
     "@luna/db": ["@luna/db@workspace:packages/db"],
 
     "@luna/images": ["@luna/images@workspace:packages/images"],
-
-    "@luna/ui": ["@luna/ui@workspace:packages/ui"],
 
     "@microsoft/fetch-event-source": ["@microsoft/fetch-event-source@2.0.1", "", {}, "sha512-W6CLUJ2eBMw3Rec70qrsEW0jOm/3twwJv21mrmj2yORiaVmVYGS4sSS5yUwvQc1ZlDLYGPnClVWmUUMagKNsfA=="],
 
