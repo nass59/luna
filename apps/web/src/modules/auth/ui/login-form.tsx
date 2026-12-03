@@ -7,14 +7,34 @@ import { authClient } from '@/modules/auth/client/auth-client';
 export function LoginForm() {
   const router = useRouter();
   const [error, setError] = useState('');
+  // true after a correct password when two-factor is on: the second step shows.
+  const [needsCode, setNeedsCode] = useState(false);
 
-  async function done(result: { error: { message?: string | undefined } | null }) {
+  async function done(result: { data?: unknown; error: { message?: string | undefined } | null }) {
     if (result.error) {
       setError(result.error.message ?? 'Sign-in failed');
 
       return;
     }
+    // Password right, but no session yet: the server set a short-lived (10 min)
+    // two-factor cookie and waits for a code.
+    if (typeof result.data === 'object' && result.data && 'twoFactorRedirect' in result.data) {
+      setError('');
+      setNeedsCode(true);
+
+      return;
+    }
     router.push('/admin');
+  }
+
+  async function withCode(code: string) {
+    // One field for both: authenticator codes are 6 digits, backup codes aren't.
+    // A backup code works once, for when the phone is lost.
+    await done(
+      /^\d{6}$/.test(code)
+        ? await authClient.twoFactor.verifyTotp({ code })
+        : await authClient.twoFactor.verifyBackupCode({ code }),
+    );
   }
 
   async function withPasskey() {
@@ -32,6 +52,32 @@ export function LoginForm() {
       signUp
         ? await authClient.signUp.email({ email, password, name: email })
         : await authClient.signIn.email({ email, password }),
+    );
+  }
+
+  if (needsCode) {
+    return (
+      <>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const code = new FormData(event.currentTarget).get('code');
+            void withCode(typeof code === 'string' ? code.trim() : '');
+          }}
+        >
+          <p>
+            <label>
+              Code from your authenticator app, or a backup code{' '}
+              {/* one-time-code: iOS/Android offer the code from SMS or the password manager. */}
+              <input name="code" autoComplete="one-time-code" required />
+            </label>
+          </p>
+          <p>
+            <button type="submit">Verify</button>
+          </p>
+        </form>
+        <p role="alert">{error}</p>
+      </>
     );
   }
 
