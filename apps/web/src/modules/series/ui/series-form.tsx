@@ -31,19 +31,13 @@ export function SeriesForm({ action, layouts, defaults, submitLabel }: Props) {
           Title <input name="title" required maxLength={200} defaultValue={defaults?.title} />
         </label>
       </p>
-      <p>
-        {/* Same rule as the Zod regex, so the browser catches it before a round trip. */}
-        <label>
-          Slug{' '}
-          <input
-            name="slug"
-            required
-            maxLength={100}
-            pattern="[a-z0-9]+(-[a-z0-9]+)*"
-            defaultValue={defaults?.slug}
-          />
-        </label>
-      </p>
+      {/* Read-only, edit page only: the slug is derived from the title at creation
+          and never changes (CONTEXT.md: Slug), so it isn't a form field. */}
+      {defaults && (
+        <p>
+          Address: <code>/series/{defaults.slug}</code>
+        </p>
+      )}
       <p>
         <label>
           Description{' '}

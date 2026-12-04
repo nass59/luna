@@ -35,46 +35,54 @@ const publishedAt = (published: boolean) => {
   return published ? sql`coalesce(${series.publishedAt}, now())` : null;
 };
 
-// Returns undefined when the slug is taken: the one error the admin can fix
-// themselves, so the action shows it instead of crashing.
+// Creates a series under the first free slug: fields.slug, then -2, -3 ...
+// (CONTEXT.md: a generated slug never fails, two series may share a title).
+// Insert-and-retry rather than check-then-insert: the unique (site_id, slug) index
+// decides, so two creates at the same instant can't both take "iceland".
+// ponytail: one round trip per taken slug, so n series with the same title cost n
+// tries; one `slug LIKE 'iceland-%'` query to find the next number if that happens.
 export async function createSeries(siteId: SiteId, fields: SeriesFields) {
-  const { published, ...rest } = fields;
+  const { published, slug, ...rest } = fields;
 
-  try {
-    const [row] = await getDb()
-      .insert(series)
-      // On INSERT there is no old value, so coalesce(...) would read NULL anyway.
-      .values({ ...rest, siteId, publishedAt: published ? new Date() : null })
-      .returning({ id: series.id });
+  for (let n = 1; ; n++) {
+    try {
+      const [row] = await getDb()
+        .insert(series)
+        // On INSERT there is no old value, so coalesce(...) would read NULL anyway.
+        .values({
+          ...rest,
+          siteId,
+          slug: n === 1 ? slug : `${slug}-${n}`,
+          publishedAt: published ? new Date() : null,
+        })
+        .returning({ id: series.id });
 
-    return row?.id;
-  } catch (error) {
-    if (isSlugTaken(error)) {
-      return undefined;
+      if (!row) {
+        throw new Error('INSERT ... RETURNING returned no row');
+      }
+
+      return row.id;
+    } catch (error) {
+      if (!isSlugTaken(error)) {
+        throw error;
+      }
     }
-
-    throw error;
   }
 }
 
-// false = slug taken (same reason as createSeries).
-export async function updateSeries(siteId: SiteId, id: SeriesId, fields: SeriesFields) {
+// Everything but the slug, which is set once by createSeries and never changes
+// (CONTEXT.md: Slug), so an update can't hit the unique slug index.
+export async function updateSeries(
+  siteId: SiteId,
+  id: SeriesId,
+  fields: Omit<SeriesFields, 'slug'>,
+) {
   const { published, ...rest } = fields;
 
-  try {
-    await getDb()
-      .update(series)
-      .set({ ...rest, publishedAt: publishedAt(published) })
-      .where(and(eq(series.siteId, siteId), eq(series.id, id)));
-
-    return true;
-  } catch (error) {
-    if (isSlugTaken(error)) {
-      return false;
-    }
-
-    throw error;
-  }
+  await getDb()
+    .update(series)
+    .set({ ...rest, publishedAt: publishedAt(published) })
+    .where(and(eq(series.siteId, siteId), eq(series.id, id)));
 }
 
 // ON DELETE CASCADE removes its series_photos rows; the photos themselves stay.

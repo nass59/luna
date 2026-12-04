@@ -19,6 +19,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/modules/auth/server/require-admin';
 import { keyBetween } from '@/modules/series/utils/fractional';
+import { slugify } from '@/modules/series/utils/slug';
 
 // What the form shows after a save: an error, or a confirmation.
 export type FormState = { error?: string; saved?: boolean };
@@ -28,12 +29,8 @@ const photoId = z.uuid().transform((id) => id as PhotoId);
 
 const seriesForm = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
-  // Lowercase words joined by single hyphens: it becomes the URL /series/<slug>.
-  slug: z
-    .string()
-    .trim()
-    .max(100)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug: lowercase letters, digits and hyphens'),
+  // No slug: it's derived from the title at creation and never edited (CONTEXT.md),
+  // so a forged request that sends one has it dropped by Zod's object parsing.
   // An empty textarea is stored as NULL, not ''.
   description: z
     .string()
@@ -67,11 +64,8 @@ export async function createSeries(_: FormState, formData: FormData): Promise<Fo
     return { error };
   }
 
-  const id = await insertSeries(siteId, fields);
-
-  if (!id) {
-    return { error: `The slug "${fields.slug}" is already used by another series` };
-  }
+  // Generated once, here (CONTEXT.md: Slug); the repository adds -2, -3 if taken.
+  const id = await insertSeries(siteId, { ...fields, slug: slugify(fields.title) });
 
   // Throws a redirect, so it's the last line: straight to the new series' editor.
   redirect(`/admin/series/${id}`);
@@ -92,13 +86,11 @@ export async function updateSeries(
     return { error };
   }
 
-  if (!(await saveSeries(siteId, id, fields))) {
-    return { error: `The slug "${fields.slug}" is already used by another series` };
-  }
+  await saveSeries(siteId, id, fields);
 
   // Re-renders the current page on the client with fresh server data.
   // ponytail: no revalidateTag('series:<slug>') yet, no public series page caches
-  // anything. Add it with /series/[slug] (old and new slug when the slug changes).
+  // anything. Add it with /series/[slug].
   refresh();
 
   return { saved: true };
