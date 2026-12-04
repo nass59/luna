@@ -19,6 +19,9 @@ export default function AdminHome() {
       <p>
         <Link href="/admin/photos">Upload photos</Link>
       </p>
+      <p>
+        <Link href="/admin/series">Series</Link>
+      </p>
       <AccountMenu />
     </main>
   );

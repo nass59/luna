@@ -2,7 +2,8 @@
 // once instead of in every caller (CLAUDE.md rule).
 import 'server-only';
 // Drizzle SQL operators: eq(a, b) -> a = b, and(x, y) -> x AND y.
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, type SQL } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { getDb } from '../client';
 import { photos, photoVariants, type PhotoId, type SiteId } from '../schema';
 
@@ -116,4 +117,25 @@ export async function getReadyPhoto(siteId: SiteId, id: PhotoId) {
     .orderBy(photoVariants.width);
 
   return { ...photo, variants };
+}
+
+// Join condition for a photo's admin thumbnail: the 480 px WebP, the smallest public
+// file, and WebP decodes in every browser. Shared with the series repository.
+export const thumbnailOf = (photoId: PgColumn): SQL | undefined =>
+  and(
+    eq(photoVariants.photoId, photoId),
+    eq(photoVariants.format, 'webp'),
+    eq(photoVariants.width, 480),
+  );
+
+// The admin's photo picker: every ready photo, newest upload first.
+// ponytail: loads the whole library; paginate (keyset, SPEC learning track) when it
+// gets long.
+export async function listReadyPhotos(siteId: SiteId) {
+  return getDb()
+    .select({ id: photos.id, title: photos.title, thumbKey: photoVariants.key })
+    .from(photos)
+    .leftJoin(photoVariants, thumbnailOf(photos.id))
+    .where(and(eq(photos.siteId, siteId), eq(photos.status, 'ready')))
+    .orderBy(desc(photos.createdAt));
 }
