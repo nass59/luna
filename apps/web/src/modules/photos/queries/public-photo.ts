@@ -5,6 +5,7 @@ import { getSiteIdBySlug } from '@luna/db/repositories/sites';
 import type { PhotoId } from '@luna/db/schema';
 import { cacheTag } from 'next/cache';
 import { z } from 'zod';
+import { publicUrl } from '@/modules/photos/server/public-url';
 import { blurhashToDataUrl } from '@/modules/photos/utils/blurhash';
 
 // 'use cache': the result is stored and reused across requests, keyed by `id`.
@@ -27,17 +28,16 @@ export async function getPublicPhoto(id: string) {
     return null;
   }
 
-  // Public bucket base URL (r2.dev now, the Cloudflare CDN domain later). Not a
-  // secret, but validated like every env boundary.
-  const base = z.url().parse(process.env.R2_PUBLIC_URL);
   // "url 480w, url 960w, ...": the browser picks the smallest file that covers
   // the displayed width x device pixel ratio.
   const srcset = (format: 'avif' | 'webp') =>
     photo.variants
       .filter((v) => v.format === format)
-      .map((v) => `${base}/${v.key} ${v.width}w`)
+      .map((v) => `${publicUrl(v.key)} ${v.width}w`)
       .join(', ');
+
   const webp = photo.variants.filter((v) => v.format === 'webp');
+
   // Fallback src for browsers without srcset support: a mid-size WebP.
   const fallback = webp.find((v) => v.width === 960) ?? webp.at(-1);
 
@@ -47,7 +47,7 @@ export async function getPublicPhoto(id: string) {
     alt: photo.alt ?? photo.title ?? 'Untitled photograph',
     avif: srcset('avif'),
     webp: srcset('webp'),
-    src: fallback ? `${base}/${fallback.key}` : '',
+    src: fallback ? publicUrl(fallback.key) : '',
     placeholder: photo.blurhash
       ? blurhashToDataUrl(photo.blurhash, photo.width, photo.height)
       : undefined,

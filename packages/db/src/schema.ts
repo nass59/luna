@@ -3,6 +3,7 @@
 // and writes the SQL migration. Column names are camelCase here and snake_case
 // in Postgres (`casing: 'snake_case'` in drizzle.config.ts), e.g. takenAt -> taken_at.
 import {
+  customType,
   doublePrecision,
   index,
   bigint,
@@ -170,6 +171,15 @@ export const series = pgTable(
   (t) => [uniqueIndex().on(t.siteId, t.slug)],
 );
 
+// Text compared byte by byte (COLLATE "C"), the order fractional keys are built for:
+// '0' < '9' < 'A' < 'Z' < 'a' < 'z', same as JS `<`. The database's default
+// collation (e.g. en_US) can ignore case on a first pass, so "Zz" and "a0" could swap.
+// Set on the column, so every ORDER BY and the index use it without saying so.
+// Drizzle has no collation option for text, hence a custom type.
+const fractionalKey = customType<{ data: string }>({
+  dataType: () => 'text COLLATE "C"',
+});
+
 // Join table: which photos are in which series, and in what order.
 // A photo can belong to many series; deleting either side removes the link.
 export const seriesPhotos = pgTable(
@@ -184,14 +194,24 @@ export const seriesPhotos = pgTable(
       .$type<PhotoId>()
       .notNull()
       .references(() => photos.id, { onDelete: 'cascade' }),
-    // ponytail: integer = the naive "renumber on move" version; fractional indexing (text keys) replaces it in step 3
-    position: integer().notNull(),
+    // The naive "renumber on move" order (0..n-1). Superseded by `rank`.
+    // ponytail: expand-then-contract. Nullable now, so new rows can skip it; dropped
+    // with its index once the code that reads it is gone (next release).
+    position: integer(),
+    // Fractional index key (apps/web/src/modules/series/utils/fractional.ts): a move
+    // writes this one row. Nullable only while `position` rows are being backfilled;
+    // NOT NULL in the contract step.
+    rank: fractionalKey(),
   },
   (t) => [
     // A photo appears at most once per series.
     primaryKey({ columns: [t.seriesId, t.photoId] }),
-    // Serves "photos of this series in order" (ORDER BY position).
+    // Serves the old ORDER BY position. Dropped in the contract step.
     index().on(t.seriesId, t.position),
+    // Serves "photos of this series in order" (ORDER BY rank). Unique: two photos
+    // with the same key would have no defined order, so a duplicate (two appends
+    // racing to the same next key) fails loudly instead.
+    uniqueIndex().on(t.seriesId, t.rank),
   ],
 );
 

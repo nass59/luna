@@ -22,6 +22,13 @@
       "when": 1796149718952,
       "tag": "0002_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796405762052,
+      "tag": "0003_series_rank",
+      "breakpoints": true
     }
   ]
 }
