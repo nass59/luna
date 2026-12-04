@@ -220,6 +220,7 @@ The image pipeline comes first because it is the riskiest part. Once a photo goe
 - [ ] Series CRUD with drag-to-reorder (algorithm: fractional indexing)
   - Naive version done: integer positions 0..n-1, a move renumbers the slice between the two indexes (O(n) writes worst case, `modules/series/utils/move.ts` + bench). Native HTML drag and drop plus ↑/↓ buttons for keyboard users; no drag library. Next: fractional indexing behind the same `movePhoto` action.
   - Fractional indexing done (`modules/series/utils/fractional.ts`): keys = length-prefixed base-62 integer (+1 append, −1 prepend, O(log n) long) + base-62 fraction for inserts between neighbours. A move writes one row. Migration 0003 is the expand step (adds `rank`, backfills it from `position`); the contract step (rank NOT NULL, drop `position`) ships next release.
+  - Slug generated once from the title at creation (`modules/series/utils/slug.ts`: accents stripped, œ/æ/ß spelled out, 60 chars max, `series` fallback), `-2`, `-3` … when taken; never edited afterwards (the edit page shows it read-only). Terms in `CONTEXT.md`.
 - [ ] Justified rows (DP), masonry (min-heap), full-screen slideshow
 - [ ] Production deploy on a hidden URL; nightly backup to B2
 
